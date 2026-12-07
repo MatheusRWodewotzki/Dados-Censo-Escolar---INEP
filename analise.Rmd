@@ -3,18 +3,19 @@
 library(readxl)
 library(dplyr)
 library(janitor)
+library(ggplot2)
 ```
 
 #docentes
 
 ```{r, warning=FALSE, message=FALSE}
-docentes25 = read_excel("dados/microdados25.xlsx", sheet = "Tabela_Docente_2025")
-docentes25 = docentes25 |> 
+docentes = read_excel("dados/microdados25.xlsx", sheet = "Tabela_Docente_2025")
+docentes = docentes |> 
   select(CO_ENTIDADE, NO_ENTIDADE, NO_MUNICIPIO, QT_DOC_BAS, QT_DOC_EJA, QT_DOC_FUND, QT_DOC_MED, QT_DOC_INF)
 ```
 
 ```{r}
-docentes25 |>
+docentes |>
   group_by(NO_MUNICIPIO) |>
   summarise("QT Docentes EB" = sum(QT_DOC_BAS),
                                                   "QT Docentes EI" = sum(QT_DOC_INF),
@@ -24,17 +25,19 @@ docentes25 |>
   adorn_totals("row")
 ```
 
+
+
 #turmas
 ```{r}
-turmas25 = read_excel("dados/microdados25.xlsx", sheet = "Tabela_Turma_2025")
-turmas25 = turmas25 |> 
+turmas = read_excel("dados/microdados25.xlsx", sheet = "Tabela_Turma_2025")
+turmas = turmas |> 
   select(CO_ENTIDADE, Coluna1, QT_TUR_BAS, QT_TUR_INF, QT_TUR_FUND, QT_TUR_MED, QT_TUR_EJA) |> 
-  mutate("NO_ENTIDADE" = docentes25$NO_ENTIDADE[match(turmas25$CO_ENTIDADE, docentes25$CO_ENTIDADE)]) |> 
+  mutate("NO_ENTIDADE" = docentes$NO_ENTIDADE[match(turmas$CO_ENTIDADE, docentes$CO_ENTIDADE)]) |> 
   rename(NO_MUNICIPIO = Coluna1)
 ```
 
 ```{r}
-turmas25 |> 
+turmas |> 
   group_by(NO_MUNICIPIO) |> 
   summarise("QT Turmas EB" = sum(QT_TUR_BAS),
             "QT Turmas EI" = sum(QT_TUR_INF),
@@ -42,5 +45,19 @@ turmas25 |>
             "QT Turmas EM" = sum(QT_TUR_MED),
             "QT Turmas EJA" = sum(QT_TUR_EJA)) |> 
   adorn_totals("row")
+```
+
+#afd
+```{r}
+afd = read_excel("dados/AFD_2025_ESCOLAS/AFD_2025_ESCOLAS/AFD_ESCOLAS_2025.xlsx", 
+    sheet = "afd")
+```
+
+```{r}
+afd |> 
+  filter(NO_MUNICIPIO == "Americana") |> 
+  filter(MED_CAT_1 != "--") |> 
+  ggplot(aes(y = MED_CAT_1, x = "")) +
+  geom_jitter(height = 0.1)
 ```
 
