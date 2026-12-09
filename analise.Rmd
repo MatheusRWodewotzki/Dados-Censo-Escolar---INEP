@@ -11,7 +11,7 @@ library(ggplot2)
 ```{r, warning=FALSE, message=FALSE}
 docentes = read_excel("dados/microdados25.xlsx", sheet = "Tabela_Docente_2025")
 docentes = docentes |> 
-  select(CO_ENTIDADE, NO_ENTIDADE, NO_MUNICIPIO, QT_DOC_BAS, QT_DOC_EJA, QT_DOC_FUND, QT_DOC_MED, QT_DOC_INF)
+  select(CO_ENTIDADE, NO_ENTIDADE, NO_MUNICIPIO, QT_DOC_BAS, QT_DOC_EJA, QT_DOC_FUND, QT_DOC_MED, QT_DOC_INF, dependencia)
 ```
 
 ```{r}
@@ -31,10 +31,42 @@ docentes |>
 ```{r}
 turmas = read_excel("dados/microdados25.xlsx", sheet = "Tabela_Turma_2025")
 turmas = turmas |> 
-  select(CO_ENTIDADE, Coluna1, QT_TUR_BAS, QT_TUR_INF, QT_TUR_FUND, QT_TUR_MED, QT_TUR_EJA) |> 
-  mutate("NO_ENTIDADE" = docentes$NO_ENTIDADE[match(turmas$CO_ENTIDADE, docentes$CO_ENTIDADE)]) |> 
+  select(CO_ENTIDADE, Coluna1, QT_TUR_BAS, QT_TUR_INF, QT_TUR_FUND, QT_TUR_MED, QT_TUR_EJA, QT_TUR_MED_D, QT_TUR_MED_N) |> 
+  mutate("NO_ENTIDADE" = docentes$NO_ENTIDADE[match(turmas$CO_ENTIDADE, docentes$CO_ENTIDADE)],
+         "dependencia" = docentes$dependencia[match(turmas$CO_ENTIDADE, docentes$CO_ENTIDADE)]) |> 
   rename(NO_MUNICIPIO = Coluna1)
 ```
+
+```{r}
+#por turno
+library(tidyr)
+prep = turmas |> 
+  select(NO_MUNICIPIO, dependencia, QT_TUR_MED, QT_TUR_MED_D, QT_TUR_MED_N) |> 
+  group_by(NO_MUNICIPIO, dependencia) |> 
+  summarise("Turmas" = sum(QT_TUR_MED), "Diurno" = sum(QT_TUR_MED_D), "Noturno" = sum(QT_TUR_MED_N), .groups = "drop")
+
+linha_total = prep |>
+  group_by(dependencia) |>
+  summarise(
+    Turmas = sum(Turmas, na.rm = TRUE),
+    Diurno = sum(Diurno, na.rm = TRUE),
+    Noturno = sum(Noturno, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(NO_MUNICIPIO = "Total")
+
+tabela_final <- bind_rows(prep, linha_total) |>
+  mutate(
+    pct_diurno = (Diurno / Turmas) * 100,
+    pct_noturno = (Noturno / Turmas) * 100
+  ) |>
+  select(NO_MUNICIPIO, dependencia, Turmas, pct_diurno, pct_noturno) |>
+  pivot_wider(
+    names_from = dependencia,
+    values_from = c(Turmas, pct_diurno, pct_noturno)
+  )
+```
+
 
 ```{r}
 turmas |> 
